@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slab Design Studio</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="app-header container-lg py-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1>Slab Design Studio</h1>
+                    <p class="lead">Enter dimensions in meters, and this application automatically determines one-way or two-way slab type, with complete design calculations and visual layout.</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="container-lg pb-5">
+            <div class="row gy-4">
+                <section class="col-xl-4">
+                    <div class="control-panel card shadow-sm">
+                        <div class="card-body">
+                            <h2 class="section-title">Slab Parameters</h2>
+                            <form id="slabForm" class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label">Length (L) m</label>
+                                    <input id="length" type="number" min="2" step="0.1" class="form-control" placeholder="e.g. 5.0" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Width (W) m</label>
+                                    <input id="width" type="number" min="1" step="0.1" class="form-control" placeholder="e.g. 3.0" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Thickness (h) mm</label>
+                                    <input id="thickness" type="number" min="100" class="form-control" placeholder="e.g. 180" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Clear cover mm</label>
+                                    <input id="cover" type="number" min="15" class="form-control" placeholder="e.g. 25" />
+                                </div>
+
+                                <div class="col-6">
+                                    <label class="form-label">Top bars Ø (mm)</label>
+                                    <select id="topDiameter" class="form-select">
+                                        <option value="" disabled selected>Select diameter</option>
+                                        <option>10</option>
+                                        <option>12</option>
+                                        <option>16</option>
+                                        <option>20</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Bottom bars Ø (mm)</label>
+                                    <select id="bottomDiameter" class="form-select">
+                                        <option value="" disabled selected>Select diameter</option>
+                                        <option>10</option>
+                                        <option>12</option>
+                                        <option>16</option>
+                                        <option>20</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-6">
+                                    <label class="form-label">Top spacing mm</label>
+                                    <input id="topSpacing" type="number" min="50" class="form-control" placeholder="e.g. 150" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Bottom spacing mm</label>
+                                    <input id="bottomSpacing" type="number" min="50" class="form-control" placeholder="e.g. 150" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Notes</label>
+                                    <textarea id="notes" rows="3" class="form-control" placeholder="Optional design notes..."></textarea>
+                                </div>
+
+                                <div class="col-12 text-end">
+                                    <button type="button" id="designButton" class="btn btn-primary me-2">Design Slab</button>
+                                    <button type="button" id="resetButton" class="btn btn-primary">Reset values</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm mt-4 summary-panel">
+                        <div class="card-body">
+                            <h2 class="section-title">Design Summary</h2>
+                            <div id="summaryOutput" class="summary-output">
+                                <div class="summary-row"><span>Slab type</span><strong id="summaryType">--</strong></div>
+                                <div class="summary-row"><span>Dimensions</span><strong id="summaryDimensions">--</strong></div>
+                                <div class="summary-row"><span>Thickness</span><strong id="summaryThickness">--</strong></div>
+                                <div class="summary-row"><span>Clear cover</span><strong id="summaryCover">--</strong></div>
+                                <div class="summary-row"><span>Top reinforcement</span><strong id="summaryTop">--</strong></div>
+                                <div class="summary-row"><span>Bottom reinforcement</span><strong id="summaryBottom">--</strong></div>
+                                <div class="summary-row"><span>Effective depth</span><strong id="summaryDepth">--</strong></div>
+                                <div class="summary-row"><span>Steel area (bottom)</span><strong id="summarySteel">--</strong></div>
+                                <div class="summary-row"><span>Concrete volume</span><strong id="summaryVolume">--</strong></div>
+                                <div class="summary-row"><span>Total steel weight</span><strong id="summaryWeight">--</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="col-xl-8">
+                    <div class="canvas-panel card shadow-sm">
+                        <div class="card-body p-0">
+                            <div class="canvas-toolbar p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div>
+                                    <h2 class="section-title mb-1">Slab Preview</h2>
+                                    <p class="text-muted mb-0">Interactive plan and section representation with steel layouts.</p>
+                                </div><br>
+                                <div class="text-end text-muted small ">Scale is illustrative; dimensions are accurate to your inputs.</div>
+                            </div>
+                            <div class="canvas-holder">
+                                <canvas id="slabCanvas" width="100%" height="800px"></canvas>
+                            </div><br>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
