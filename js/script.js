@@ -113,7 +113,7 @@ function renderSummary(values) {
     summaryWeight.textContent = steelWeight > 0 ? `${steelWeight} kg` : '--';
 }
 
-function drawGuideLine(fromX, fromY, toX, toY, label) {
+function drawGuideLine(fromX, fromY, toX, toY, label, labelOffsetX = 8, labelOffsetY = -8) {
     ctx.save();
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 1;
@@ -127,15 +127,19 @@ function drawGuideLine(fromX, fromY, toX, toY, label) {
         ctx.save();
         ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
         ctx.font = '14px Inter, system-ui, sans-serif';
-        ctx.fillText(label, (fromX + toX) / 2 + 8, (fromY + toY) / 2 - 8);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, (fromX + toX) / 2 + labelOffsetX, (fromY + toY) / 2 + labelOffsetY);
         ctx.restore();
     }
 }
 
 function drawSlab(values) {
-    const padding = 90;
-    const planWidth = slabCanvas.width - padding * 2;
-    const planHeight = slabCanvas.height - padding * 2 - 80;
+    // responsive padding: smaller on narrow viewports
+    const dispWidth = slabCanvas.clientWidth;
+    const dispHeight = slabCanvas.clientHeight;
+    const padding = Math.max(12, Math.floor(dispWidth * 0.06));
+    const planWidth = Math.max(40, dispWidth - padding * 2);
+    const planHeight = Math.max(40, dispHeight - padding * 2 - 80);
     const slabAspect = values.length / values.width;
     let drawWidth = planWidth;
     let drawHeight = planHeight;
@@ -146,20 +150,19 @@ function drawSlab(values) {
         drawWidth = Math.min(planWidth, planHeight * slabAspect);
     }
 
-    const originX = (slabCanvas.width - drawWidth) / 2;
-    const originY = padding;
+    const originX = Math.round((dispWidth - drawWidth) / 2);
+    // center vertically inside the canvas area for better mobile layout
+    const originY = Math.round((dispHeight - drawHeight) / 2);
     const scale = drawWidth / values.length;
 
-    ctx.clearRect(0, 0, slabCanvas.width, slabCanvas.height);
+    ctx.clearRect(0, 0, dispWidth, dispHeight);
     ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, slabCanvas.width, slabCanvas.height);
+    ctx.fillRect(0, 0, dispWidth, dispHeight);
 
     ctx.save();
     ctx.fillStyle = 'rgba(8, 20, 43, 0.75)';
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
     ctx.lineWidth = 2;
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.12)';
-    ctx.shadowBlur = 20;
     ctx.fillRect(originX - 10, originY - 10, drawWidth + 20, drawHeight + 20);
     ctx.strokeRect(originX, originY, drawWidth, drawHeight);
     ctx.restore();
@@ -167,14 +170,14 @@ function drawSlab(values) {
     ctx.save();
     ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
     ctx.font = '600 18px Inter, system-ui, sans-serif';
-    ctx.fillText('Slab Plan View', originX, originY - 24);
+    ctx.fillText('Slab Plan View', originX, originY - 34);
     ctx.restore();
 
     const xBars = Math.max(2, Math.floor(values.width / values.bottomSpacing) + 1);
     const yBars = Math.max(2, Math.floor(values.length / values.topSpacing) + 1);
 
     ctx.save();
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 0.8;
     ctx.strokeStyle = BOTTOM_BAR_COLOR;
     for (let i = 0; i < xBars; i += 1) {
         const x = originX + (i * values.bottomSpacing * scale);
@@ -185,7 +188,7 @@ function drawSlab(values) {
         ctx.stroke();
     }
     ctx.strokeStyle = TOP_BAR_COLOR;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 0.8;
     for (let j = 0; j < yBars; j += 1) {
         const y = originY + (j * values.topSpacing * scale);
         if (y > originY + drawHeight) break;
@@ -196,33 +199,8 @@ function drawSlab(values) {
     }
     ctx.restore();
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 6]);
-    drawGuideLine(originX, originY + drawHeight + 15, originX + drawWidth, originY + drawHeight + 15, `${values.lengthM} m`);
-    drawGuideLine(originX + drawWidth + 15, originY, originX + drawWidth + 15, originY + drawHeight, `${values.widthM} m`);
-    ctx.restore();
 
-    const legendX = originX + 20;
-    const legendY = originY + drawHeight + 60;
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
-    ctx.lineWidth = 2;
-    ctx.fillRect(legendX - 10, legendY - 18, 180, 56);
-    ctx.strokeRect(legendX - 10, legendY - 18, 180, 56);
-    ctx.fillStyle = TOP_BAR_COLOR;
-    ctx.fillRect(legendX, legendY - 8, 12, 12);
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-    ctx.font = '12px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Top bars', legendX + 18, legendY);
-    ctx.fillStyle = BOTTOM_BAR_COLOR;
-    ctx.fillRect(legendX, legendY + 18, 12, 12);
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-    ctx.fillText('Bottom bars', legendX + 18, legendY + 26);
-    ctx.restore();
+
 }
 
 let currentDesignValues = null;
@@ -230,6 +208,7 @@ let currentDesignValues = null;
 function syncDesign() {
     const values = getDesignValues();
     currentDesignValues = values;
+    resizeCanvas();
     renderSummary(values);
     drawSlab(values);
 }
@@ -253,27 +232,25 @@ resetButton.addEventListener('click', () => {
 });
 
 window.addEventListener('load', () => {
-    ctx.clearRect(0, 0, slabCanvas.width, slabCanvas.height);
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, slabCanvas.width, slabCanvas.height);
+    // Ensure canvas is sized correctly on initial load
+    resizeCanvas();
     renderSummary({slabType: '', lengthM: 0, widthM: 0, thickness: 0, cover: 0, topDiameter: 0, bottomDiameter: 0, topSpacing: 0, bottomSpacing: 0});
 });
-window.addEventListener('resize', () => {
+function resizeCanvas() {
     const ratio = window.devicePixelRatio || 1;
-    const width = slabCanvas.clientWidth * ratio;
-    const height = slabCanvas.clientHeight * ratio;
+    const dispW = Math.max(1, Math.floor(slabCanvas.clientWidth));
+    const dispH = Math.max(1, Math.floor(slabCanvas.clientHeight));
+    const width = Math.max(1, Math.floor(dispW * ratio));
+    const height = Math.max(1, Math.floor(dispH * ratio));
     slabCanvas.width = width;
     slabCanvas.height = height;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, slabCanvas.width, slabCanvas.height);
+    ctx.clearRect(0, 0, dispW, dispH);
     ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, slabCanvas.width, slabCanvas.height);
+    ctx.fillRect(0, 0, dispW, dispH);
     if (currentDesignValues) {
         drawSlab(currentDesignValues);
     }
-});
+}
 
-const initialRatio = window.devicePixelRatio || 1;
-slabCanvas.width = slabCanvas.clientWidth * initialRatio;
-slabCanvas.height = slabCanvas.clientHeight * initialRatio;
-ctx.setTransform(initialRatio, 0, 0, initialRatio, 0, 0);
+window.addEventListener('resize', resizeCanvas);

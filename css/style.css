@@ -62,34 +62,69 @@ h1 {
 .control-panel, .canvas-panel, .summary-panel {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.86));
     border: 1px solid var(--border);
-        border-bottom-left-radius: 8px;
-        border-bottom-right-radius: 8px;
-        overflow: hidden;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    overflow: hidden;
 }
 
 .card {
     background: transparent;
-    /* Ensure the panel body clips children and uses the same outer radius */
-    .canvas-panel .card-body {
-        overflow: hidden;
-        border-radius: 24px;
-    }
-
-    /* Toolbar should visually match top rounded corners */
-    .canvas-toolbar {
-        border-top-left-radius: 24px;
-        border-top-right-radius: 24px;
-    }
-
-    /* Make the canvas fill and inherit rounded corners */
-    #slabCanvas {
-        display: block;
-        width: 100%;
-        height: auto;
-        border-radius: inherit;
-        overflow: hidden;
-    }
     border: none;
+}
+
+.canvas-panel .card-body {
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.canvas-toolbar {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+.canvas-holder {
+    width: 100%;
+}
+
+#slabCanvas {
+    display: block;
+    width: 100%;
+    height: 680px;
+    border-radius: inherit;
+    overflow: hidden;
+    background: rgba(8, 8, 8, 0.9);
+    border: 1px solid white;
+}
+
+.canvas-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 1.5rem 1.5rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+    font-size: 0.95rem;
+}
+
+.legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.legend-swatch.top {
+    background: #f59e0b;
+}
+
+.legend-swatch.bottom {
+    background: #ef4444;
 }
 
 .card-body {
@@ -132,11 +167,13 @@ h1 {
     padding: 0.9rem 1rem;
     border-radius: 16px;
     border: 1px solid rgba(148, 163, 184, 0.08);
+    color:white;
 }
 
 .summary-row span {
     color: var(--muted);
     font-size: 0.95rem;
+    color:white;
 }
 
 .summary-row strong {
@@ -148,21 +185,16 @@ h1 {
     border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 
-.canvas-holder {
-    padding: 1.5rem;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.95));
-        border: 1px solid var(--border);
-        border-radius: 0 0 24px 24px;
-}
+
 
 #slabCanvas {
     max-width: 100%;
     width: 100%;
+    height: 680px; /* base height for desktop/tablet */
     border-radius: 24px;
-    background:fixed rgba(8, 8, 8, 0.9);
-    box-shadow: 0 10px 20px rgba(54, 157, 226, 0.75);
+    background: rgba(8, 8, 8, 0.9);
+    border: 1px solid white;
+    padding-right: 5px;    
 }
 
 @media (max-width: 1199px) {
@@ -174,10 +206,13 @@ h1 {
 
 @media (max-width: 767px) {
     .canvas-holder {
-        padding: 1rem;
+        padding: 5px;
     }
     .section-title {
         font-size: 1rem;
+    }
+    #slabCanvas {
+        height: 320px; /* smaller height on mobile to avoid overflow */
     }
 }
 
