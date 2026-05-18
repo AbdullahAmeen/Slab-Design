@@ -34,13 +34,18 @@ function parseInput(value, fallback) {
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+function getSlabType(lengthM, widthM) {
+    const longerSpan = Math.max(lengthM, widthM);
+    const shorterSpan = Math.min(lengthM, widthM);
+    return shorterSpan > 0 && longerSpan / shorterSpan > 2 ? 'one-way' : 'two-way';
+}
+
 function getDesignValues() {
     const lengthM = parseInput(inputs.length.value, 5);
     const widthM = parseInput(inputs.width.value, 3);
     const length = lengthM * 1000;
     const width = widthM * 1000;
-    const ratio = length / width;
-    const slabType = ratio > 2 ? 'one-way' : 'two-way';
+    const slabType = getSlabType(lengthM, widthM);
     return {
         slabType,
         length,
@@ -78,12 +83,14 @@ function renderSummary(values) {
     // compute bar counts using effective spacing (account for clear cover and bar diameters)
     let topCountText = '--';
     let bottomCountText = '--';
+    const isLengthLonger = values.length >= values.width;
     if (values.topSpacing > 0 && values.topDiameter > 0) {
         const firstOffsetTop = values.cover + values.topDiameter / 2;
         const availableTopX = Math.max(0, values.length - 2 * firstOffsetTop);
         const availableTopY = Math.max(0, values.width - 2 * firstOffsetTop);
         if (values.slabType === 'one-way') {
-            const topCount = Math.max(2, Math.floor(availableTopX / values.topSpacing) + 1);
+            const shortSpan = isLengthLonger ? availableTopY : availableTopX;
+            const topCount = Math.max(2, Math.floor(shortSpan / values.topSpacing) + 1);
             topCountText = `${values.topDiameter} mm @ ${values.topSpacing} mm — ${topCount} bars`;
         } else {
             const topX = Math.max(1, Math.floor(availableTopX / values.topSpacing) + 1);
@@ -96,7 +103,8 @@ function renderSummary(values) {
         const availableBotX = Math.max(0, values.length - 2 * firstOffsetBot);
         const availableBotY = Math.max(0, values.width - 2 * firstOffsetBot);
         if (values.slabType === 'one-way') {
-            const bottomCount = Math.max(2, Math.floor(availableBotY / values.bottomSpacing) + 1);
+            const longSpan = isLengthLonger ? availableBotX : availableBotY;
+            const bottomCount = Math.max(2, Math.floor(longSpan / values.bottomSpacing) + 1);
             bottomCountText = `${values.bottomDiameter} mm @ ${values.bottomSpacing} mm — ${bottomCount} bars`;
         } else {
             const bottomX = Math.max(1, Math.floor(availableBotX / values.bottomSpacing) + 1);
@@ -173,29 +181,84 @@ function drawSlab(values) {
     ctx.fillText('Slab Plan View', originX, originY - 34);
     ctx.restore();
 
-    const xBars = Math.max(2, Math.floor(values.width / values.bottomSpacing) + 1);
-    const yBars = Math.max(2, Math.floor(values.length / values.topSpacing) + 1);
+    const isOneWay = values.slabType === 'one-way';
+    const isLengthLonger = values.length >= values.width;
 
     ctx.save();
     ctx.lineWidth = 0.8;
-    ctx.strokeStyle = BOTTOM_BAR_COLOR;
-    for (let i = 0; i < xBars; i += 1) {
-        const x = originX + (i * values.bottomSpacing * scale);
-        if (x > originX + drawWidth) break;
-        ctx.beginPath();
-        ctx.moveTo(x, originY + 8);
-        ctx.lineTo(x, originY + drawHeight - 8);
-        ctx.stroke();
-    }
-    ctx.strokeStyle = TOP_BAR_COLOR;
-    ctx.lineWidth = 0.8;
-    for (let j = 0; j < yBars; j += 1) {
-        const y = originY + (j * values.topSpacing * scale);
-        if (y > originY + drawHeight) break;
-        ctx.beginPath();
-        ctx.moveTo(originX + 8, y);
-        ctx.lineTo(originX + drawWidth - 8, y);
-        ctx.stroke();
+    if (isOneWay) {
+        if (isLengthLonger) {
+            // bottom bars are parallel to the short width direction (vertical lines)
+            ctx.strokeStyle = BOTTOM_BAR_COLOR;
+            const bottomStep = values.bottomSpacing * scale;
+            for (let i = 0; ; i += 1) {
+                const x = originX + i * bottomStep;
+                if (x > originX + drawWidth - 8) break;
+                ctx.beginPath();
+                ctx.moveTo(x, originY + 8);
+                ctx.lineTo(x, originY + drawHeight - 8);
+                ctx.stroke();
+            }
+
+            // top bars are distribution bars parallel to the long length direction (horizontal lines)
+            ctx.strokeStyle = TOP_BAR_COLOR;
+            const topStep = values.topSpacing * scale;
+            for (let i = 0; ; i += 1) {
+                const y = originY + i * topStep;
+                if (y > originY + drawHeight - 8) break;
+                ctx.beginPath();
+                ctx.moveTo(originX + 8, y);
+                ctx.lineTo(originX + drawWidth - 8, y);
+                ctx.stroke();
+            }
+        } else {
+            // bottom bars are parallel to the short length direction (horizontal lines)
+            ctx.strokeStyle = BOTTOM_BAR_COLOR;
+            const bottomStep = values.bottomSpacing * scale;
+            for (let i = 0; ; i += 1) {
+                const y = originY + i * bottomStep;
+                if (y > originY + drawHeight - 8) break;
+                ctx.beginPath();
+                ctx.moveTo(originX + 8, y);
+                ctx.lineTo(originX + drawWidth - 8, y);
+                ctx.stroke();
+            }
+
+            // top bars are distribution bars parallel to the long width direction (vertical lines)
+            ctx.strokeStyle = TOP_BAR_COLOR;
+            const topStep = values.topSpacing * scale;
+            for (let i = 0; ; i += 1) {
+                const x = originX + i * topStep;
+                if (x > originX + drawWidth - 8) break;
+                ctx.beginPath();
+                ctx.moveTo(x, originY + 8);
+                ctx.lineTo(x, originY + drawHeight - 8);
+                ctx.stroke();
+            }
+        }
+    } else {
+        const xBars = Math.max(2, Math.floor(values.width / values.bottomSpacing) + 1);
+        const yBars = Math.max(2, Math.floor(values.length / values.topSpacing) + 1);
+
+        ctx.strokeStyle = BOTTOM_BAR_COLOR;
+        for (let i = 0; i < xBars; i += 1) {
+            const x = originX + (i * values.bottomSpacing * scale);
+            if (x > originX + drawWidth) break;
+            ctx.beginPath();
+            ctx.moveTo(x, originY + 8);
+            ctx.lineTo(x, originY + drawHeight - 8);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = TOP_BAR_COLOR;
+        for (let j = 0; j < yBars; j += 1) {
+            const y = originY + (j * values.topSpacing * scale);
+            if (y > originY + drawHeight) break;
+            ctx.beginPath();
+            ctx.moveTo(originX + 8, y);
+            ctx.lineTo(originX + drawWidth - 8, y);
+            ctx.stroke();
+        }
     }
     ctx.restore();
 
